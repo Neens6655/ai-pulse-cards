@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>A general model drafts the page, then a design model refines it · AI Pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>/* AI Pulse explainer slides: the deck-forge anatomy skeleton (zgnal-studio deck-forge 1.6.1, templates/anatomy-skeleton.html),
+   unchanged apart from .s2 (a 5-step chain) and the explainer parts at the end. Tokens are the deck-forge cream and gold. */
+/* tokens: the only place a raw colour may appear. Gold is for fills and rules, never for text. */
+:root{
+  --bg:#F2E8D5;           /* page */
+  --card:#FFFFFF;         /* card body */
+  --panel:#E8DCC8;        /* card header band, quiet fills */
+  --ink:#1C1C1C;          /* text and 2px borders */
+  --muted:#555555;        /* secondary text, 6.5:1 on cream */
+  --accent:#D4A84B;       /* decorative fill only */
+  --accent-text:#6B4D18;  /* the gold that may be text */
+  --font-sans:"IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --nav:3.5rem;--bot:3.25rem;--gap:1rem;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:400 1rem/1.5 var(--font-sans)}
+a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--card);padding:.5rem 1rem;z-index:50}
+.skip:focus{left:0}
+
+/* chrome */
+.dk-top{position:fixed;inset:0 0 auto 0;height:var(--nav);z-index:30;background:var(--card);border-bottom:2px solid var(--ink);display:flex;align-items:center;gap:1rem;padding:0 1.5rem}
+.dk-brand{font:700 .875rem var(--font-mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+.dk-title{margin:0 auto;font:600 .75rem var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.dk-count{font:700 .9375rem var(--font-mono);font-variant-numeric:tabular-nums;min-width:4.5rem;text-align:right}
+.dk-prog{position:fixed;top:var(--nav);left:0;right:0;height:4px;z-index:30;background:var(--panel)}
+.dk-prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.dk-bot{position:fixed;inset:auto 0 0 0;height:var(--bot);z-index:25;background:var(--bg);border-top:2px solid var(--ink);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;gap:1rem}
+.dk-arrow{width:2.75rem;height:2.75rem;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:700 1.25rem var(--font-mono);cursor:pointer;display:grid;place-items:center;padding:0}
+.dk-arrow:hover:not(:disabled){background:var(--accent)}
+.dk-arrow:disabled{color:var(--muted);border-color:var(--muted);cursor:default}
+.dk-dots{display:flex;align-items:center}
+.dk-dots button{width:1.75rem;height:2.75rem;border:0;background:transparent;padding:0;cursor:pointer;display:grid;place-items:center}
+.dk-dots button::before{content:"";width:.6875rem;height:.6875rem;background:var(--card);border:2px solid var(--ink)}
+.dk-dots button[aria-current="step"]::before{background:var(--accent);width:.875rem;height:.875rem}
+
+/* deck + slide */
+.deck{position:fixed;top:calc(var(--nav) + 4px);left:0;right:0;bottom:var(--bot);display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;width:100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden}
+
+/* THE CANVAS: one fixed 16:9 page, scaled to fit by --k */
+.dk-canvas{position:absolute;left:50%;top:50%;width:1440px;height:810px;margin:-405px 0 0 -720px;transform:scale(var(--k,1));transform-origin:50% 50%;
+  padding:1.25rem 64px 1rem;display:flex;flex-direction:column;gap:.85rem}
+.dk-canvas>*{flex:none}
+
+/* 1 head: the same height on every slide, so the content always starts on the same line */
+.dk-head{height:11.5rem;display:flex;flex-direction:column;gap:.6rem}
+.dk-eyebrow{margin:0;font:700 .75rem var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text)}
+.slide h2{font:700 2.25rem/1.12 var(--font-sans);letter-spacing:-.025em;margin:0;max-width:60rem;text-wrap:balance}
+.dk-lede{margin:0;max-width:66rem;font:400 1.125rem/1.5 var(--font-sans)}
+
+/* 2 grid */
+.dk-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:stretch}
+.dk-col{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.dk-col>.dk-card:last-child{flex:1 1 auto}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+
+/* 3 cards: one card, one header band */
+.dk-card{display:flex;flex-direction:column;min-width:0;background:var(--card);border:2px solid var(--ink)}
+.dk-hd{padding:.45rem .9rem;background:var(--panel);border-bottom:2px solid var(--ink)}
+.dk-t{margin:0;font:700 1rem/1.25 var(--font-sans);letter-spacing:0;text-transform:none}
+.dk-s{margin:.1rem 0 0;font:400 .8125rem/1.4 var(--font-sans);color:var(--muted)}
+.dk-bd{padding:.7rem .9rem .85rem;flex:1 1 auto;min-width:0}
+.dk-bd>:first-child{margin-top:0}
+.dk-bd>:last-child{margin-bottom:0}
+.dk-bd p{margin:0 0 .5rem;font-size:.9375rem;line-height:1.45}
+.dk-bd ul{margin:0;padding-left:1.1rem;font-size:.9375rem;line-height:1.45}
+.dk-bd li{margin-bottom:.35rem}
+.dk-bd .dk-note{margin:.5rem 0 0;font-size:.8125rem;line-height:1.4;color:var(--muted)}
+.dk-bd .dk-num{margin:.1rem 0 .4rem;font:700 2.5rem/1.05 var(--font-mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dk-card.flush>.dk-bd{padding:0}
+.dk-card.mid>.dk-bd{display:flex;flex-direction:column;justify-content:center}
+.slide table{width:100%;border-collapse:collapse;font-size:.9375rem}
+.slide th,.slide td{padding:.5rem .85rem;text-align:left;border-bottom:1px solid var(--panel);vertical-align:top}
+.slide th{font:600 .8125rem var(--font-mono);letter-spacing:.06em;text-transform:uppercase;background:var(--card)}
+
+/* 4 foot */
+.dk-foot{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;border-top:2px solid var(--ink);padding-top:.5rem;font:400 .8125rem/1.4 var(--font-sans);color:var(--muted)}
+.dk-foot p{margin:0}
+.dk-foot a{font-weight:600;color:var(--ink);white-space:nowrap}
+
+/* cover: no canvas, a two-column page */
+.slide.cover{display:flex}
+.cov-l{flex:0 0 52%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1rem;padding:2rem 4rem;border-right:2px solid var(--ink)}
+.cov-l h1{margin:0;font:700 3.5rem/1.05 var(--font-sans);letter-spacing:-.03em;max-width:14ch;text-wrap:balance}
+.cov-l p{margin:0;font-size:1.25rem;max-width:30rem}
+.cov-r{flex:1;position:relative;background:var(--panel);min-width:0}
+.cov-r svg{position:absolute;inset:0;width:100%;height:100%}
+
+@media (prefers-reduced-motion:reduce){.dk-prog i{transition:none}}
+/* below 64rem: stacked layout, each slide scrolls inside itself */
+@media (max-width:63.9375rem){
+  .dk-title{display:none}
+  .slide:not(.cover){overflow-y:auto;overflow-x:hidden}
+  .dk-canvas{position:static;width:auto;height:auto;margin:0;transform:none;padding:1rem}
+  .dk-head{height:auto}
+  .slide h2{font-size:1.5rem}
+  .dk-lede{font-size:1rem}
+  .dk-grid{flex:none}
+  .dk-grid>*,.s2,.s3,.s4,.s5,.s6,.s7,.s8,.s12{grid-column:1/-1}
+}
+@media (max-width:48rem){
+  .dk-dots{display:none}
+  .slide.cover{flex-direction:column;overflow-y:auto}
+  .cov-l{flex:none;border-right:0;border-bottom:2px solid var(--ink);padding:1.5rem 1rem}
+  .cov-l h1{font-size:2.25rem}
+  .cov-r{flex:none;height:11rem}
+  .dk-foot{flex-direction:column;gap:.3rem}
+}
+@media print{
+  /* print is a plain flow: every slide at its natural height, a page break after each, nothing clipped */
+  @page{size:A4 landscape;margin:10mm}
+  html,body{height:auto;overflow:visible;background:var(--card)}
+  .dk-top,.dk-bot,.dk-prog,.skip{display:none!important}
+  main.deck{position:static;display:block;overflow:visible}
+  .slide{width:auto;height:auto;overflow:visible;break-after:page;padding:0 0 1rem}
+  .dk-canvas{position:static;width:auto;height:auto;margin:0;transform:none;padding:0}
+  .slide.cover{display:block;height:auto}
+  .cov-r{height:14rem}
+  .dk-head{height:auto}
+  .slide:last-child{break-after:auto}
+}
+
+/* explainer parts */
+.ex-fig{position:relative;height:100%;min-height:0;background:var(--panel)}
+.ex-fig img{display:block;width:100%;height:100%;object-fit:contain;background:var(--panel)}
+.ex-mk{position:absolute;transform:translate(-50%,-50%);width:2rem;height:2rem;display:grid;place-items:center;background:var(--ink);color:var(--card);font:700 .9375rem var(--font-mono);border:2px solid var(--card)}
+.ex-n{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;margin-right:.5rem;background:var(--ink);color:var(--card);font:700 .8125rem var(--font-mono);vertical-align:.1rem}
+.ex-k{margin:0 0 .3rem;font:700 .75rem var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-text)}
+.ex-do{margin:0 0 .4rem;font:600 1rem/1.45 var(--font-sans)}
+.ex-src{margin:0;padding-left:1.1rem}
+.ex-src a{font-weight:600}
+@media (max-width:63.9375rem){.ex-fig{height:auto}.ex-fig img{height:auto;max-height:24rem}}
+@media print{.ex-fig{height:auto}}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#s1">Skip to the slides</a>
+<div class="dk-top">
+  <a class="dk-brand" href="../../../">AI Pulse</a>
+  <p class="dk-title">Issue 35 · How it works</p>
+  <span class="dk-count" id="cnt" role="status" aria-live="polite">1 / 3</span>
+</div>
+<div class="dk-prog" aria-hidden="true"><i id="prog"></i></div>
+<main id="deck" class="deck" aria-label="Slides">
+<section class="slide" id="s1" aria-label="How it works"><div class="dk-canvas"><header class="dk-head"><p class="dk-eyebrow">How it works</p><h2>A general model drafts the page, then a design model refines it</h2><p class="dk-lede">Juice-1 does not replace your chatbot. Per Schirano, it works best as a second pass on a frontier model&#39;s first draft.</p></header><div class="dk-grid"><div class="dk-card s7 flush"><div class="dk-hd"><h3 class="dk-t">The picture</h3><p class="dk-s">A two-step method for design output, not a replacement chatbot; Juice-1&#39;s performance claims are Schirano&#39;s and unverified.</p></div><div class="dk-bd"><div class="ex-fig"><img src="cc8397c0-4239-4af7-b413-98c22f6cf48f-concept.webp" alt="A two-step method for design output, not a replacement chatbot; Juice-1&#39;s performance claims are Schirano&#39;s and unverified." /><span class="ex-mk" style="left:23.0%;top:22.0%">1</span><span class="ex-mk" style="left:42.0%;top:36.0%">2</span><span class="ex-mk" style="left:66.0%;top:35.0%">3</span><span class="ex-mk" style="left:81.0%;top:44.0%">4</span></div></div></div><div class="dk-col s5"><div class="dk-card"><div class="dk-hd"><h3 class="dk-t"><span class="ex-n">1</span>Frontier model draft</h3></div><div class="dk-bd"><p>A general model produces the first version of a landing page or slide.</p></div></div><div class="dk-card"><div class="dk-hd"><h3 class="dk-t"><span class="ex-n">2</span>Handoff of the draft</h3></div><div class="dk-bd"><p>The first draft moves on instead of shipping as is.</p></div></div><div class="dk-card"><div class="dk-hd"><h3 class="dk-t"><span class="ex-n">3</span>Juice-1 second pass</h3></div><div class="dk-bd"><p>A model trained to behave like a designer refines that draft.</p></div></div><div class="dk-card"><div class="dk-hd"><h3 class="dk-t"><span class="ex-n">4</span>Refined page</h3></div><div class="dk-bd"><p>Schirano claims the result is sleeker than frontier models alone; this is not independently verified.</p></div></div></div></div><div class="dk-foot"><p>From AI Pulse, issue 35: “Ex-Anthropic engineer&#39;s Juice-1 model aims to fix bland AI-made designs”. Written from the checked card and its sources.</p><a href="#s2">Next ↗</a></div></div></section>
+<section class="slide" id="s2" aria-label="Step by step"><div class="dk-canvas"><header class="dk-head"><p class="dk-eyebrow">Step by step</p><h2>How the two-step design pipeline works</h2><p class="dk-lede">Superhuman notes AI can solve elite math problems but still struggles to create compelling designs. Schirano pitches Juice-1 as a second pass to close that gap.</p></header><div class="dk-grid"><div class="dk-card s3"><div class="dk-hd"><h3 class="dk-t">General models lack design taste</h3><p class="dk-s">Step 1 of 4</p></div><div class="dk-bd"><p class="ex-k">Cause</p><p>Per Superhuman, AI solves elite math problems but still struggles to create compelling designs.</p></div></div><div class="dk-card s3"><div class="dk-hd"><h3 class="dk-t">Frontier model drafts</h3><p class="dk-s">Step 2 of 4</p></div><div class="dk-bd"><p class="ex-k">Input</p><p>Your usual general model creates the first landing page or slide draft.</p></div></div><div class="dk-card s3"><div class="dk-hd"><h3 class="dk-t">Juice-1 refines the draft</h3><p class="dk-s">Step 3 of 4</p></div><div class="dk-bd"><p class="ex-k">Step</p><p>Juice-1 takes that first draft and refines it as a second pass.</p></div></div><div class="dk-card s3"><div class="dk-hd"><h3 class="dk-t">Sleeker pages, claimed</h3><p class="dk-s">Step 4 of 4</p></div><div class="dk-bd"><p class="ex-k">Result</p><p>Schirano claims sleeker output than frontier models; performance has not been independently verified.</p></div></div></div><div class="dk-foot"><p>From AI Pulse, issue 35: “Ex-Anthropic engineer&#39;s Juice-1 model aims to fix bland AI-made designs”. Written from the checked card and its sources.</p><a href="#s3">Next ↗</a></div></div></section>
+<section class="slide" id="s3" aria-label="Why it matters"><div class="dk-canvas"><header class="dk-head"><p class="dk-eyebrow">Why it matters</p><h2>Design taste is becoming a layer added on top of general models</h2><p class="dk-lede">Generic-looking AI pages are a fixable weak spot, and design taste looks like a specialist layer added to general models. A dedicated design pass may be the cheapest upgrade to what your agents ship, though Juice-1&#39;s claims remain unverified.</p></header><div class="dk-grid"><div class="dk-card s6"><div class="dk-hd"><h3 class="dk-t">Do this</h3></div><div class="dk-bd"><p class="ex-do">Take one landing page your coding agent built, run it through Juice-1, then separately ask your agent to improve its &#39;visual hierarchy&#39;, and compare all three versions side by side.</p><p class="dk-note">Strategy · 1 hour</p></div></div><div class="dk-card s6"><div class="dk-hd"><h3 class="dk-t">Sources</h3><p class="dk-s">3 checked</p></div><div class="dk-bd"><ul class="ex-src"><li><a href="https://www.superhuman.ai/p/ex-anthropic-engineer-s-design-tool-goes-viral" target="_blank" rel="noopener">Superhuman ↗</a></li><li><a href="https://tryjuice.ai/" target="_blank" rel="noopener">Ben&#39;s Bites ↗</a></li><li><a href="https://www.therundown.ai/tools/juice-1?utm_source=therundownai.beehiiv.com&amp;utm_medium=newsletter&amp;utm_campaign=rundown-1209" target="_blank" rel="noopener">The Rundown ↗</a></li></ul></div></div></div><div class="dk-foot"><p>From AI Pulse, issue 35: “Ex-Anthropic engineer&#39;s Juice-1 model aims to fix bland AI-made designs”. Written from the checked card and its sources.</p><a href="../../../">Back to the card ↗</a></div></div></section>
+</main>
+<div class="dk-bot">
+  <button type="button" class="dk-arrow" id="prev" aria-label="Previous slide">‹</button>
+  <nav class="dk-dots" id="dots" aria-label="Slides"></nav>
+  <button type="button" class="dk-arrow" id="next" aria-label="Next slide">›</button>
+</div>
+<script>/* deck-forge anatomy skeleton navigation (counter, dots, keys, fit to 1440x810), unchanged. */
+(function(){
+  var deck=document.getElementById('deck');
+  var slides=[].slice.call(deck.querySelectorAll('.slide'));
+  var N=slides.length;                                  /* never hardcoded */
+  var cnt=document.getElementById('cnt'),prog=document.getElementById('prog');
+  var prev=document.getElementById('prev'),next=document.getElementById('next'),dotBox=document.getElementById('dots');
+  var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur=0;
+  var dots=slides.map(function(s,k){
+    var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Slide '+(k+1)+' of '+N);
+    b.addEventListener('click',function(){go(k);});dotBox.appendChild(b);return b;
+  });
+  function sync(i){
+    cur=i;
+    cnt.textContent=(i+1)+' / '+N;
+    prog.style.width=((i+1)/N*100)+'%';
+    dots.forEach(function(d,k){if(k===i)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current');});
+    prev.disabled=(i===0);next.disabled=(i===N-1);
+    try{history.replaceState(null,'','#'+(i+1));}catch(e){}
+  }
+  function go(i){
+    i=Math.max(0,Math.min(N-1,i));
+    deck.scrollTo({left:i*deck.clientWidth,behavior:reduced?'auto':'smooth'});
+    if(reduced)sync(i);
+  }
+  /* passive scroll listener, not IntersectionObserver: IO lags in scroll-snap */
+  deck.addEventListener('scroll',function(){
+    var i=Math.round(deck.scrollLeft/deck.clientWidth);
+    if(i!==cur)sync(Math.min(Math.max(i,0),N-1));
+  },{passive:true});
+  prev.addEventListener('click',function(){go(cur-1);});
+  next.addEventListener('click',function(){go(cur+1);});
+  [].forEach.call(document.querySelectorAll('a[href^="#s"]'),function(a){a.addEventListener('click',function(e){var k=parseInt(a.getAttribute('href').slice(2),10);if(k){e.preventDefault();go(k-1);}});});
+  document.addEventListener('keydown',function(e){
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    var t=e.target&&e.target.tagName;
+    if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+    if(e.key==='ArrowRight'){e.preventDefault();go(cur+1);}
+    else if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1);}
+    else if(e.key==='Home'){e.preventDefault();go(0);}
+    else if(e.key==='End'){e.preventDefault();go(N-1);}
+  });
+  /* fit the 1440 x 810 canvas to the window, like a presentation; narrow screens use the stacked layout instead */
+  var stacked=window.matchMedia('(max-width:63.9375rem)');
+  function fit(){var k=stacked.matches?1:Math.min(deck.clientWidth/1440,deck.clientHeight/810);document.documentElement.style.setProperty('--k',k.toFixed(4));}
+  fit();
+  window.addEventListener('resize',function(){fit();deck.scrollLeft=cur*deck.clientWidth;});
+  var h=parseInt((location.hash||'').replace(/\D/g,''),10);
+  if(h>=1&&h<=N){deck.scrollLeft=(h-1)*deck.clientWidth;sync(h-1);}else{sync(0);}
+})();
+</script>
+</body>
+</html>
